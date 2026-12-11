@@ -190,14 +190,23 @@ jobs:
         shell: bash
         run: |
           set -euo pipefail
-          PATCHES="$LibrariesPath/patches"
+          # prepare.py's very first stage (`Libraries/patches`) deletes and
+          # re-clones `$LibrariesPath/patches` on a cold cache. Storing our
+          # files there worked only while that stage was SKIPPING. Keep them
+          # in a sibling of Libraries/ that prepare.py never manages. The
+          # dependency glob is anchored at Libraries/win64 and uses ../../
+          # while the applier command runs one level deeper and uses ../../../.
+          PATCHES="$TBUILD/klifgram-patches"
           mkdir -p "$PATCHES"
           cp "$GITHUB_WORKSPACE/patches/wallet-engine-custodial.patch" \
             "$PATCHES/wallet-engine-custodial.patch"
           cp "$GITHUB_WORKSPACE/scripts/patch_wallet_custodial.py" \
             "$PATCHES/patch_wallet_custodial.py"
+          test -s "$PATCHES/wallet-engine-custodial.patch"
           grep -q 'KlifGram: custodial wallets have no BIP39' \
             "$PATCHES/patch_wallet_custodial.py"
+          echo "custodial patch files: $PATCHES"
+          ls -la "$PATCHES"
 
       - name: Move unique gifts into the in-app wallet.
         shell: bash
@@ -300,7 +309,13 @@ jobs:
             echo "FAIL: -force-debug-info остался в prepare.py" >&2
             exit 1
           fi
-          echo "Qt собирается без debug info."
+          # Fail fast instead of two hours into Libraries: the patch must be
+          # referenced from a directory the `patches` stage does not delete.
+          grep -qF '../../klifgram-patches/wallet-engine-custodial.patch' "$PREP"
+          grep -qF 'python ../../../klifgram-patches/patch_wallet_custodial.py .' "$PREP"
+          test -s "$TBUILD/klifgram-patches/wallet-engine-custodial.patch"
+          test -s "$TBUILD/klifgram-patches/patch_wallet_custodial.py"
+          echo "Qt собирается без debug info; custodial-патч в безопасности."
 
       - name: First set up.
         shell: bash
@@ -603,14 +618,23 @@ jobs:
         shell: bash
         run: |
           set -euo pipefail
-          PATCHES="$LibrariesPath/patches"
+          # prepare.py's very first stage (`Libraries/patches`) deletes and
+          # re-clones `$LibrariesPath/patches` on a cold cache. Storing our
+          # files there worked only while that stage was SKIPPING. Keep them
+          # in a sibling of Libraries/ that prepare.py never manages. The
+          # dependency glob is anchored at Libraries/win64 and uses ../../
+          # while the applier command runs one level deeper and uses ../../../.
+          PATCHES="$TBUILD/klifgram-patches"
           mkdir -p "$PATCHES"
           cp "$GITHUB_WORKSPACE/patches/wallet-engine-custodial.patch" \
             "$PATCHES/wallet-engine-custodial.patch"
           cp "$GITHUB_WORKSPACE/scripts/patch_wallet_custodial.py" \
             "$PATCHES/patch_wallet_custodial.py"
+          test -s "$PATCHES/wallet-engine-custodial.patch"
           grep -q 'KlifGram: custodial wallets have no BIP39' \
             "$PATCHES/patch_wallet_custodial.py"
+          echo "custodial patch files: $PATCHES"
+          ls -la "$PATCHES"
 
       - name: Move unique gifts into the in-app wallet.
         shell: bash
@@ -713,7 +737,13 @@ jobs:
             echo "FAIL: -force-debug-info остался в prepare.py" >&2
             exit 1
           fi
-          echo "Qt собирается без debug info."
+          # Fail fast instead of two hours into Libraries: the patch must be
+          # referenced from a directory the `patches` stage does not delete.
+          grep -qF '../../klifgram-patches/wallet-engine-custodial.patch' "$PREP"
+          grep -qF 'python ../../../klifgram-patches/patch_wallet_custodial.py .' "$PREP"
+          test -s "$TBUILD/klifgram-patches/wallet-engine-custodial.patch"
+          test -s "$TBUILD/klifgram-patches/patch_wallet_custodial.py"
+          echo "Qt собирается без debug info; custodial-патч в безопасности."
 
       - name: First set up.
         shell: bash
